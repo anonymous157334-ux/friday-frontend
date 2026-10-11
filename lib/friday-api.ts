@@ -1,6 +1,13 @@
 export type FridayTask = {
+  id: string
   task_id: string
+  goal: string
   status: string
+  created_at?: string
+  progress?: number
+  current_step?: string | null
+  result?: string | null
+  error?: string | null
   [key: string]: unknown
 }
 
@@ -42,6 +49,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return response.json() as Promise<T>
+}
+
+export function listFridayTasks(limit = 100) {
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)))
+  return request<FridayTask[]>(`/api/tasks?limit=${safeLimit}`)
 }
 
 export function createFridayTask(goal: string) {

@@ -3,10 +3,10 @@ import { getFridayTask, FridayApiError } from '@/lib/friday-api'
 
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ taskId: string }> },
+  context: { params: Promise<{ taskId: string }> },
 ) {
   try {
-    const { taskId } = await params
+    const { taskId } = await context.params
     return NextResponse.json(await getFridayTask(taskId))
   } catch (error) {
     const status = error instanceof FridayApiError ? error.status : 502
