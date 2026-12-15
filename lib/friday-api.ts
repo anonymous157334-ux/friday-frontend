@@ -66,3 +66,29 @@ export function createFridayTask(goal: string) {
 export function getFridayTask(taskId: string) {
   return request<FridayTask>(`/api/tasks/${encodeURIComponent(taskId)}`)
 }
+
+
+export type PcControlState = {
+  mode: 'assist' | 'balanced' | 'trusted'
+  paused: boolean
+  emergency_stop: boolean
+  reason: string
+  updated_at: string | null
+  updated_by: string
+}
+
+export function getFridayPcControl() {
+  return request<PcControlState>('/api/pc/control')
+}
+
+export function updateFridayPcControl(update: {
+  mode?: PcControlState['mode']
+  paused?: boolean
+  emergency_stop?: boolean
+  reason?: string
+}) {
+  return request<{ success: boolean; control: PcControlState }>('/api/pc/control', {
+    method: 'POST',
+    body: JSON.stringify(update),
+  })
+}
