@@ -177,8 +177,8 @@ export function SystemIntelligencePanel() {
     <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2"><Camera className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Local vision bridge</h2></div>
-          <p className="mt-1 text-xs text-slate-500">Camera capture starts only when you explicitly press Start. No frames are written to the event ledger.</p>
+          <div className="flex items-center gap-2"><Camera className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Vision stream test</h2></div>
+          <p className="mt-1 text-xs text-slate-500">Diagnostic only. Use the Spatial Workspace's Hand control toggle for actual scene manipulation. Camera capture starts only when you explicitly press Start.</p>
         </div>
         <button onClick={() => void toggleCamera()} disabled={cameraBusy} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50">
           {cameraActive ? <CameraOff className="size-3.5" /> : <Camera className="size-3.5" />}
@@ -186,7 +186,7 @@ export function SystemIntelligencePanel() {
         </button>
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-slate-500">
-        <span>Bridge · <strong className="font-medium capitalize text-slate-300">{prettyStatus(cameraState)}</strong></span>
+        <span>Stream · <strong className="font-medium capitalize text-slate-300">{prettyStatus(cameraState)}</strong></span>
         {cameraFrame?.fps !== undefined && <span>{cameraFrame.fps} FPS</span>}
         {cameraFrame?.events?.length ? <span>Last event · {cameraFrame.events.map((event) => event.gesture).filter(Boolean).join(', ')}</span> : null}
       </div>
