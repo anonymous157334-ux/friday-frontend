@@ -70,7 +70,7 @@ export const memories = [
 
 export const getTask = (id = 'task-1') => tasks.find((task) => task.id === id) ?? tasks[0]
 export const navItems = [
-  { label: 'Dashboard', icon: 'grid' }, { label: 'Tasks', icon: 'check' }, { label: 'Activity', icon: 'pulse' }, { label: 'Tools', icon: 'wrench' }, { label: 'Devices', icon: 'monitor' }, { label: 'Approvals', icon: 'shield' }, { label: 'Memory', icon: 'brain' }, { label: 'Settings', icon: 'settings' },
+  { label: 'Dashboard', icon: 'grid' }, { label: 'Tasks', icon: 'check' }, { label: 'Activity', icon: 'pulse' }, { label: 'Tools', icon: 'wrench' }, { label: 'Devices', icon: 'monitor' }, { label: 'Systems', icon: 'pulse' }, { label: 'Approvals', icon: 'shield' }, { label: 'Memory', icon: 'brain' }, { label: 'Settings', icon: 'settings' },
 ] as const
 export const statusStyles = { Running: 'text-sky-300 bg-sky-400/10 border-sky-400/20', Queued: 'text-slate-300 bg-white/[0.05] border-white/10', Completed: 'text-emerald-300 bg-emerald-400/10 border-emerald-400/20', Failed: 'text-rose-300 bg-rose-400/10 border-rose-400/20' } as const
 export const permissionLevels = ['Observe', 'Prepare', 'Approve', 'Execute', 'Autonomous']
