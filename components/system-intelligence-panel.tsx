@@ -34,8 +34,9 @@ export function SystemIntelligencePanel() {
   const [correlations, setCorrelations] = useState<{ cluster_count: number; clusters: Array<{ subject_id: string; start: string; end: string; sources: string[]; evidence: Array<{ summary: string; source: string }> }> } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [cameraState, setCameraState] = useState('stopped')
+  const [cameraState, setCameraState] = useState('unknown')
   const [cameraBusy, setCameraBusy] = useState(false)
+  const [streamConnected, setStreamConnected] = useState(false)
   const [cameraFrame, setCameraFrame] = useState<CameraFrame | null>(null)
   const [cameraError, setCameraError] = useState('')
   const [simulationSpec, setSimulationSpec] = useState(JSON.stringify({ final_id: 'body', components: [{ id: 'body', kind: 'box', parameters: { dimensions: [1, 2, 3] } }], constraints: [{ type: 'watertight', target: 'body', required: true }] }, null, 2))
@@ -78,10 +79,25 @@ export function SystemIntelligencePanel() {
     return () => window.clearInterval(timer)
   }, [refresh])
 
-  useEffect(() => () => {
-    if (streamRef.current) {
-      streamRef.current.close()
-      void fetch('http://127.0.0.1:8765/gesture/stop', { method: 'POST' }).catch(() => undefined)
+  useEffect(() => {
+    let alive = true
+    const refreshCameraStatus = async () => {
+      try {
+        const response = await fetch('http://127.0.0.1:8765/gesture/status', { cache: 'no-store' })
+        if (!response.ok) throw new Error('Vision status unavailable')
+        const data = await response.json()
+        if (alive) setCameraState(data.running ? data.state ?? 'starting' : 'stopped')
+      } catch {
+        if (alive) setCameraState('unavailable')
+      }
+    }
+    void refreshCameraStatus()
+    const timer = window.setInterval(() => void refreshCameraStatus(), 2000)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+      // Disconnecting the UI must not stop the private always-on camera service.
+      streamRef.current?.close()
       streamRef.current = null
     }
   }, [])
@@ -93,12 +109,11 @@ export function SystemIntelligencePanel() {
       if (streamRef.current) {
         streamRef.current.close()
         streamRef.current = null
-        await fetch('http://127.0.0.1:8765/gesture/stop', { method: 'POST' })
-        setCameraState('stopped')
+        setStreamConnected(false)
         setCameraFrame(null)
       } else {
         const response = await fetch('http://127.0.0.1:8765/gesture/start', { method: 'POST' })
-        if (!response.ok) throw new Error('The local vision bridge rejected the start request.')
+        if (!response.ok) throw new Error('The local vision bridge rejected the connection request.')
         const stream = new EventSource('http://127.0.0.1:8765/gesture/stream')
         stream.onmessage = (message) => {
           try {
@@ -112,10 +127,29 @@ export function SystemIntelligencePanel() {
         }
         stream.onerror = () => setCameraError('Vision stream disconnected. Check the local bridge and camera permissions.')
         streamRef.current = stream
-        setCameraState('starting')
+        setStreamConnected(true)
       }
     } catch (cause) {
-      setCameraError(cause instanceof Error ? cause.message : 'Unable to control the local camera bridge.')
+      setCameraError(cause instanceof Error ? cause.message : 'Unable to connect to the local camera bridge.')
+      setCameraState('unavailable')
+    } finally {
+      setCameraBusy(false)
+    }
+  }
+
+  const stopCamera = async () => {
+    setCameraBusy(true)
+    setCameraError('')
+    try {
+      streamRef.current?.close()
+      streamRef.current = null
+      setStreamConnected(false)
+      const response = await fetch('http://127.0.0.1:8765/gesture/stop', { method: 'POST' })
+      if (!response.ok) throw new Error('The local vision bridge rejected the stop request.')
+      setCameraState('stopped')
+      setCameraFrame(null)
+    } catch (cause) {
+      setCameraError(cause instanceof Error ? cause.message : 'Unable to stop the local camera.')
       setCameraState('unavailable')
     } finally {
       setCameraBusy(false)
@@ -150,7 +184,7 @@ export function SystemIntelligencePanel() {
 
   const systems = capabilities?.systems ?? {}
   const vision = systems.vision ?? {}
-  const cameraActive = ['tracking', 'searching', 'starting'].includes(cameraState)
+  const cameraActive = ['tracking', 'searching', 'starting', 'lost'].includes(cameraState)
 
   return <div className="flex flex-col gap-7">
     <div>
@@ -177,13 +211,17 @@ export function SystemIntelligencePanel() {
     <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2"><Camera className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Vision stream test</h2></div>
-          <p className="mt-1 text-xs text-slate-500">Diagnostic only. Use the Spatial Workspace's Hand control toggle for actual scene manipulation. Camera capture starts only when you explicitly press Start.</p>
+          <div className="flex items-center gap-2"><Camera className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Vision · local camera</h2></div>
+          <p className="mt-1 text-xs text-slate-500">Persistent local perception for the Spatial Workspace. The camera service starts with FRIDAY and remains local; connect a diagnostic stream without interrupting capture.</p>
         </div>
-        <button onClick={() => void toggleCamera()} disabled={cameraBusy} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50">
-          {cameraActive ? <CameraOff className="size-3.5" /> : <Camera className="size-3.5" />}
-          {cameraBusy ? 'Working…' : cameraActive ? 'Stop camera test' : 'Start camera test'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => void toggleCamera()} disabled={cameraBusy} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50">
+            {cameraBusy ? 'Working…' : streamConnected ? 'Disconnect stream' : 'Connect stream'}
+          </button>
+          <button onClick={() => void stopCamera()} disabled={cameraBusy || !cameraActive} className="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-400/[0.12] disabled:opacity-40">
+            <CameraOff className="size-3.5" /> Stop camera
+          </button>
+        </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-slate-500">
         <span>Stream · <strong className="font-medium capitalize text-slate-300">{prettyStatus(cameraState)}</strong></span>
