@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Bot, Mic, MicOff, Pause, ShieldAlert } from 'lucide-react'
+import { Bot, Mic, MicOff } from 'lucide-react'
 import { getFridayPcControl, getFridayVoiceStatus, type PcControlState, type FridayVoiceStatus } from '@/lib/friday-api'
 
 export function FridayOSD({ online }: { online: boolean }) {
