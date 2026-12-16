@@ -32,9 +32,9 @@ export function FridayOSD({ online }: { online: boolean }) {
       <div className="osd-divider"/>
       <div className="osd-row"><span>Runtime</span><strong>{online?'Connected':'Offline'}</strong></div>
       <div className="osd-row"><span>Autonomy</span><strong>{control?.emergency_stop?'Emergency stop':control?.paused?'Paused':control?.mode??'Checking'}</strong></div>
-      <div className="osd-row"><span>Voice</span><strong>{voice?.enabled?(voice.paused?'Paused':voice.state??'Enabled'):'Disabled'}</strong></div>
-      <div className="osd-row"><span>Microphone</span><strong>{voice?.microphone_active?'Active':'Inactive'}</strong></div>
-      <div className="osd-actions"><span className="osd-privacy">{voice?.microphone_active?'Microphone currently active':'No active microphone capture reported'}</span>{voice?.microphone_active?<Mic size={13}/>:<MicOff size={13}/>}</div>
+      <div className="osd-row"><span>Voice</span><strong>{voice ? (voice.enabled ? (voice.paused ? 'Paused' : voice.state ?? 'Enabled') : 'Disabled') : 'Unknown'}</strong></div>
+      <div className="osd-row"><span>Microphone</span><strong>{voice ? (voice.microphone_active ? 'Active' : 'Inactive') : 'Unknown'}</strong></div>
+      <div className="osd-actions"><span className="osd-privacy">{voice ? (voice.microphone_active ? 'Microphone currently active' : 'No active microphone capture reported') : 'Voice status unavailable'}</span>{voice?.microphone_active?<Mic size={13}/>:<MicOff size={13}/>}</div>
     </>}
   </aside>
 }
