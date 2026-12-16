@@ -30,6 +30,7 @@ function prettyStatus(value = '') {
 export function SystemIntelligencePanel() {
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
   const [events, setEvents] = useState<TimelineEvent[]>([])
+  const [correlations, setCorrelations] = useState<{ cluster_count: number; clusters: Array<{ subject_id: string; start: string; end: string; sources: string[]; evidence: Array<{ summary: string; source: string }> }> } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [cameraState, setCameraState] = useState('stopped')
@@ -44,16 +45,20 @@ export function SystemIntelligencePanel() {
 
   const refresh = useCallback(async () => {
     try {
-      const [capabilityResponse, timelineResponse] = await Promise.all([
+      const [capabilityResponse, timelineResponse, correlationResponse] = await Promise.all([
         fetch('/api/friday/world/capabilities', { cache: 'no-store' }),
         fetch('/api/friday/world/timeline?limit=30', { cache: 'no-store' }),
+        fetch('/api/friday/world/correlations?window_minutes=15&limit=100', { cache: 'no-store' }),
       ])
       const capabilityData = await capabilityResponse.json()
       const timelineData = await timelineResponse.json()
+      const correlationData = await correlationResponse.json()
       if (!capabilityResponse.ok) throw new Error(capabilityData.error ?? 'Unable to read system capabilities.')
       if (!timelineResponse.ok) throw new Error(timelineData.error ?? 'Unable to read the event timeline.')
+      if (!correlationResponse.ok) throw new Error(correlationData.error ?? 'Unable to read evidence correlations.')
       setCapabilities(capabilityData)
       setEvents(Array.isArray(timelineData.events) ? timelineData.events : [])
+      setCorrelations(correlationData)
       setError('')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'FRIDAY is unreachable.')
@@ -207,6 +212,21 @@ export function SystemIntelligencePanel() {
         <a href={`/api/friday/spatial/simulations/${String(simulation.simulation_id)}/artifact`} className="mt-3 inline-flex text-[10px] text-slate-300 underline underline-offset-4 hover:text-white">Download GLB · Engineering sign-off not performed</a>
       </div>}
       <p className="mt-3 text-[10px] text-slate-600">Geometry/topology and declared constraints only. No FEA, CFD, thermal analysis or material certification.</p>
+    </section>
+    <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div><div className="flex items-center gap-2"><Radar className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Cross-system correlations</h2></div><p className="mt-1 text-xs text-slate-500">Events grouped by configured subject and a 15-minute window.</p></div>
+        <span className="text-xs text-slate-300">{correlations?.cluster_count ?? 0} clusters</span>
+      </div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        {(correlations?.clusters ?? []).slice(-6).reverse().map((cluster, index) => <div key={cluster.subject_id + cluster.start + index} className="rounded-lg border border-white/[0.07] bg-black/20 p-3">
+          <div className="flex items-center justify-between gap-2"><span className="text-xs font-medium text-slate-200">{cluster.subject_id || 'Unassigned subject'}</span><span className="text-[10px] text-slate-600">{cluster.evidence.length} events</span></div>
+          <p className="mt-1 text-[10px] text-slate-500">{cluster.sources.join(' · ')}</p>
+          <p className="mt-2 text-[10px] leading-relaxed text-slate-400">{cluster.evidence.map((event) => event.summary).join(' · ')}</p>
+        </div>)}
+        {!correlations?.cluster_count && <p className="py-4 text-xs text-slate-600">No cross-system clusters yet. Configure room subject mappings to correlate sensors in the same area.</p>}
+      </div>
+      <p className="mt-3 text-[10px] text-slate-600">{correlations?.interpretation ?? 'Temporal correlation only.'}</p>
     </section>
     <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
       <div className="flex items-center justify-between gap-3">
