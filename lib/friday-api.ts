@@ -120,3 +120,11 @@ export function getFridayWorldTimeline(limit = 30) {
   const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)))
   return request<FridayWorldTimeline>(`/api/world/timeline?limit=${safeLimit}`)
 }
+
+
+export function runFridayDesignSimulation(specification: Record<string, unknown>) {
+  return request<Record<string, unknown>>('/api/spatial/simulations', {
+    method: 'POST',
+    body: JSON.stringify({ specification }),
+  })
+}
