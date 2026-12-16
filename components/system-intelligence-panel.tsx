@@ -182,7 +182,7 @@ export function SystemIntelligencePanel() {
         </div>
         <button onClick={() => void toggleCamera()} disabled={cameraBusy} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50">
           {cameraActive ? <CameraOff className="size-3.5" /> : <Camera className="size-3.5" />}
-          {cameraBusy ? 'Working…' : cameraActive ? 'Stop camera' : 'Start camera'}
+          {cameraBusy ? 'Working…' : cameraActive ? 'Stop camera test' : 'Start camera test'}
         </button>
       </div>
       <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-slate-500">
