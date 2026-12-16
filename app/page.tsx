@@ -51,7 +51,17 @@ export default function Page(){
   try{const r=await fetch('/api/friday/tasks?limit=1',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error??'Backend request failed');setApi({online:true,checkedAt:stamp()});return true}
   catch(e){setApi({online:false,checkedAt:stamp(),error:e instanceof Error?e.message:'Connection failed'});return false}
  },[])
- const refreshScenes=useCallback(async()=>{\n  setSceneError('')\n  try{const r=await fetch('/api/friday/spatial/scenes',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error??'Scene inventory request failed');setScenes(Array.isArray(d)?d:[])}catch(e){setSceneError(e instanceof Error?e.message:'Scene inventory unavailable')}\n },[])
+ const refreshScenes=useCallback(async()=>{
+  setSceneError('')
+  try{
+   const r=await fetch('/api/friday/spatial/scenes',{cache:'no-store'})
+   const d=await r.json()
+   if(!r.ok)throw new Error(d.error??'Scene inventory request failed')
+   setScenes(Array.isArray(d)?d:[])
+  }catch(e){
+   setSceneError(e instanceof Error?e.message:'Scene inventory unavailable')
+  }
+ },[])
  const refreshWorld=useCallback(async()=>{
   setWorldError('')
   try{
