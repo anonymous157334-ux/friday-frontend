@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Activity, Camera, CameraOff, Cpu, Home, Radar, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
+import { Activity, Camera, CameraOff, Cpu, Home, Radar, ShieldCheck, Sparkles, Wrench, Play, FileBox } from 'lucide-react'
 
 type SystemEntry = { status?: string; [key: string]: unknown }
 type Capabilities = { systems?: Record<string, SystemEntry>; excluded_capabilities?: Record<string, string> }
@@ -36,6 +36,10 @@ export function SystemIntelligencePanel() {
   const [cameraBusy, setCameraBusy] = useState(false)
   const [cameraFrame, setCameraFrame] = useState<CameraFrame | null>(null)
   const [cameraError, setCameraError] = useState('')
+  const [simulationSpec, setSimulationSpec] = useState(JSON.stringify({ final_id: 'body', components: [{ id: 'body', kind: 'box', parameters: { dimensions: [1, 2, 3] } }], constraints: [{ type: 'watertight', target: 'body', required: true }] }, null, 2))
+  const [simulation, setSimulation] = useState<Record<string, unknown> | null>(null)
+  const [simulationBusy, setSimulationBusy] = useState(false)
+  const [simulationError, setSimulationError] = useState('')
   const streamRef = useRef<EventSource | null>(null)
 
   const refresh = useCallback(async () => {
@@ -108,6 +112,31 @@ export function SystemIntelligencePanel() {
     }
   }
 
+
+  const runSimulation = async () => {
+    setSimulationBusy(true)
+    setSimulationError('')
+    setSimulation(null)
+    try {
+      const specification = JSON.parse(simulationSpec)
+      if (!specification || typeof specification !== 'object' || Array.isArray(specification)) {
+        throw new Error('The design specification must be a JSON object.')
+      }
+      const response = await fetch('/api/friday/spatial/simulations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ specification }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error ?? 'Forge simulation failed.')
+      setSimulation(data)
+    } catch (cause) {
+      setSimulationError(cause instanceof Error ? cause.message : 'Unable to run Forge simulation.')
+    } finally {
+      setSimulationBusy(false)
+    }
+  }
+
   const systems = capabilities?.systems ?? {}
   const vision = systems.vision ?? {}
   const cameraActive = ['tracking', 'searching', 'starting'].includes(cameraState)
@@ -155,6 +184,29 @@ export function SystemIntelligencePanel() {
         <p className="text-xs text-slate-400">Local gesture stream is active. FRIDAY is receiving gesture labels and tracking telemetry; camera frames are not sent to the cloud or stored in the event ledger.</p>
       </div>}
       {!vision.bridge_enabled && <p className="mt-3 text-[10px] text-slate-600">The bridge server must be enabled in the local FRIDAY configuration before this control can connect.</p>}
+    </section>
+
+    <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
+      <div className="flex items-center gap-2"><FileBox className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Forge · design validation</h2></div>
+      <p className="mt-1 text-xs text-slate-500">Submit a bounded parametric design to the local geometry pipeline. The starter specification builds a simple test body.</p>
+      <label htmlFor="forge-spec" className="mt-4 block text-[10px] font-medium uppercase tracking-wider text-slate-500">Design specification · JSON</label>
+      <textarea id="forge-spec" value={simulationSpec} onChange={(event) => setSimulationSpec(event.target.value)} spellCheck={false} className="mt-2 min-h-44 w-full rounded-lg border border-white/[0.08] bg-black/30 p-3 font-mono text-[11px] leading-relaxed text-slate-300 outline-none focus:border-white/20" />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[10px] text-slate-600">80 nodes · 30 operations per node · 100 constraints</p>
+        <button onClick={() => void runSimulation()} disabled={simulationBusy} className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.09] disabled:opacity-50"><Play className="size-3" />{simulationBusy ? 'Building…' : 'Run geometry checks'}</button>
+      </div>
+      {simulationError && <p role="alert" className="mt-3 text-xs text-rose-300">{simulationError}</p>}
+      {simulation && <div className="mt-4 rounded-lg border border-white/[0.08] bg-black/20 p-4">
+        <div className="flex items-center justify-between gap-3"><span className="text-xs font-medium text-slate-200">Simulation {String(simulation.status ?? 'completed')}</span><span className="text-[10px] text-slate-600">{String(simulation.simulation_id ?? '')}</span></div>
+        {typeof simulation.geometry === 'object' && simulation.geometry !== null && <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+          <div><p className="text-[10px] text-slate-600">Watertight</p><p className="mt-1 text-slate-200">{String((simulation.geometry as Record<string, unknown>).watertight)}</p></div>
+          <div><p className="text-[10px] text-slate-600">Volume</p><p className="mt-1 text-slate-200">{Number((simulation.geometry as Record<string, unknown>).volume).toFixed(4)}</p></div>
+          <div><p className="text-[10px] text-slate-600">Vertices</p><p className="mt-1 text-slate-200">{String((simulation.geometry as Record<string, unknown>).vertex_count)}</p></div>
+          <div><p className="text-[10px] text-slate-600">Faces</p><p className="mt-1 text-slate-200">{String((simulation.geometry as Record<string, unknown>).face_count)}</p></div>
+        </div>}
+        <p className="mt-3 text-[10px] text-slate-500">GLB · {String((simulation.artifacts as Record<string, unknown> | undefined)?.glb ?? '—')} · Engineering sign-off not performed.</p>
+      </div>}
+      <p className="mt-3 text-[10px] text-slate-600">Geometry/topology and declared constraints only. No FEA, CFD, thermal analysis or material certification.</p>
     </section>
     <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
       <div className="flex items-center justify-between gap-3">
