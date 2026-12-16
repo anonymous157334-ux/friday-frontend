@@ -162,3 +162,47 @@ export type FridaySpatialScene = {
 export function getFridaySpatialScenes() {
   return request<FridaySpatialScene[]>('/api/spatial/scenes')
 }
+
+
+export type FridaySecurityReport = {
+  source?: string
+  observed_at?: string | null
+  mode?: string
+  checks?: {
+    defender?: Record<string, unknown>
+    defender_detections?: Record<string, unknown>
+    registered_antivirus?: { count?: number; products?: Array<{ displayName?: string; productState?: number }> }
+    firewall?: { profiles?: Array<{ Name?: string; Enabled?: number | boolean }> }
+  }
+  findings?: Array<{ severity?: string; check?: string; message?: string }>
+  collection?: {
+    state?: 'collecting' | 'refreshing' | 'fresh' | 'stale' | 'unavailable' | string
+    refreshed_at?: string | null
+    refresh_started_at?: string | null
+    age_seconds?: number | null
+    cache_ttl_seconds?: number
+    last_error?: string | null
+    read_only?: boolean
+  }
+}
+
+export function getFridaySecurityReport() {
+  return request<FridaySecurityReport>('/api/security')
+}
+
+export function refreshFridaySecurityReport() {
+  return request<FridaySecurityReport>('/api/security/refresh', { method: 'POST' })
+}
+
+export type FridayVoiceStatus = {
+  enabled?: boolean
+  paused?: boolean
+  state?: string
+  microphone_active?: boolean
+  updated_at?: string | null
+  detail?: string
+}
+
+export function getFridayVoiceStatus() {
+  return request<FridayVoiceStatus>('/api/voice/status')
+}
