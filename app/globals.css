@@ -51,3 +51,7 @@ textarea{width:100%;resize:vertical;border:1px solid rgba(255,255,255,.1);backgr
 .osd-actions button:hover{border-color:rgba(197,183,157,.3)}
 .osd-privacy{font-size:8px;color:#777f82}
 @media(max-width:760px){.security-grid{grid-template-columns:1fr}.friday-osd{right:12px;bottom:12px;width:220px}.osd-row{font-size:8px}}
+
+.osd-collapse{width:21px;height:21px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.035);color:#aeb4b1;font-size:14px;line-height:1}
+.osd-collapse:hover{border-color:rgba(197,183,157,.4);color:#fff}
+.osd-collapsed{width:190px;padding:10px 12px}
