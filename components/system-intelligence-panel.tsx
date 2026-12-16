@@ -204,7 +204,7 @@ export function SystemIntelligencePanel() {
           <div><p className="text-[10px] text-slate-600">Vertices</p><p className="mt-1 text-slate-200">{String((simulation.geometry as Record<string, unknown>).vertex_count)}</p></div>
           <div><p className="text-[10px] text-slate-600">Faces</p><p className="mt-1 text-slate-200">{String((simulation.geometry as Record<string, unknown>).face_count)}</p></div>
         </div>}
-        <p className="mt-3 text-[10px] text-slate-500">GLB · {String((simulation.artifacts as Record<string, unknown> | undefined)?.glb ?? '—')} · Engineering sign-off not performed.</p>
+        <a href={`/api/friday/spatial/simulations/${String(simulation.simulation_id)}/artifact`} className="mt-3 inline-flex text-[10px] text-slate-300 underline underline-offset-4 hover:text-white">Download GLB · Engineering sign-off not performed</a>
       </div>}
       <p className="mt-3 text-[10px] text-slate-600">Geometry/topology and declared constraints only. No FEA, CFD, thermal analysis or material certification.</p>
     </section>
