@@ -149,3 +149,16 @@ export function getFridayWorldCorrelations(windowMinutes = 15, limit = 100) {
   const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)))
   return request<FridayWorldCorrelations>(`/api/world/correlations?window_minutes=${window}&limit=${safeLimit}`)
 }
+
+
+export type FridaySpatialScene = {
+  scene_id: string
+  name: string
+  object_count: number
+  has_glb: boolean
+  updated_at: number
+}
+
+export function getFridaySpatialScenes() {
+  return request<FridaySpatialScene[]>('/api/spatial/scenes')
+}
