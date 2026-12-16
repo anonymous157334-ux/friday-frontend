@@ -92,3 +92,31 @@ export function updateFridayPcControl(update: {
     body: JSON.stringify(update),
   })
 }
+
+
+export type FridayWorldCapabilities = {
+  systems?: Record<string, Record<string, unknown>>
+  excluded_capabilities?: Record<string, string>
+}
+
+export type FridayWorldTimeline = {
+  event_count: number
+  events: Array<{
+    id: string
+    source: string
+    event_type: string
+    occurred_at: string
+    confidence: number
+    summary: string
+    subject_id?: string
+  }>
+}
+
+export function getFridayWorldCapabilities() {
+  return request<FridayWorldCapabilities>('/api/world/capabilities')
+}
+
+export function getFridayWorldTimeline(limit = 30) {
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)))
+  return request<FridayWorldTimeline>(`/api/world/timeline?limit=${safeLimit}`)
+}
