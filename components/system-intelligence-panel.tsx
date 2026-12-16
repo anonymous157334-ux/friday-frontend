@@ -30,6 +30,7 @@ function prettyStatus(value = '') {
 export function SystemIntelligencePanel() {
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
   const [events, setEvents] = useState<TimelineEvent[]>([])
+  const [scenes, setScenes] = useState<Array<{ scene_id: string; name: string; object_count: number; has_glb: boolean; updated_at: number }>>([])
   const [correlations, setCorrelations] = useState<{ cluster_count: number; clusters: Array<{ subject_id: string; start: string; end: string; sources: string[]; evidence: Array<{ summary: string; source: string }> }> } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -45,20 +46,24 @@ export function SystemIntelligencePanel() {
 
   const refresh = useCallback(async () => {
     try {
-      const [capabilityResponse, timelineResponse, correlationResponse] = await Promise.all([
+      const [capabilityResponse, timelineResponse, correlationResponse, sceneResponse] = await Promise.all([
         fetch('/api/friday/world/capabilities', { cache: 'no-store' }),
         fetch('/api/friday/world/timeline?limit=30', { cache: 'no-store' }),
         fetch('/api/friday/world/correlations?window_minutes=15&limit=100', { cache: 'no-store' }),
+        fetch('/api/friday/spatial/scenes', { cache: 'no-store' }),
       ])
       const capabilityData = await capabilityResponse.json()
       const timelineData = await timelineResponse.json()
       const correlationData = await correlationResponse.json()
+      const sceneData = await sceneResponse.json()
       if (!capabilityResponse.ok) throw new Error(capabilityData.error ?? 'Unable to read system capabilities.')
       if (!timelineResponse.ok) throw new Error(timelineData.error ?? 'Unable to read the event timeline.')
       if (!correlationResponse.ok) throw new Error(correlationData.error ?? 'Unable to read evidence correlations.')
+      if (!sceneResponse.ok) throw new Error(sceneData.error ?? 'Unable to list Forge scenes.')
       setCapabilities(capabilityData)
       setEvents(Array.isArray(timelineData.events) ? timelineData.events : [])
       setCorrelations(correlationData)
+      setScenes(Array.isArray(sceneData) ? sceneData : [])
       setError('')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'FRIDAY is unreachable.')
@@ -135,6 +140,7 @@ export function SystemIntelligencePanel() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error ?? 'Forge simulation failed.')
       setSimulation(data)
+      await refresh()
     } catch (cause) {
       setSimulationError(cause instanceof Error ? cause.message : 'Unable to run Forge simulation.')
     } finally {
@@ -191,6 +197,13 @@ export function SystemIntelligencePanel() {
       {!vision.bridge_enabled && <p className="mt-3 text-[10px] text-slate-600">The bridge server must be enabled in the local FRIDAY configuration before this control can connect.</p>}
     </section>
 
+    <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
+      <div className="flex items-center justify-between gap-3"><div><div className="flex items-center gap-2"><FileBox className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Spatial scene library</h2></div><p className="mt-1 text-xs text-slate-500">Scenes available to the Babylon Spatial Workspace.</p></div><span className="text-xs text-slate-400">{scenes.length} scenes</span></div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        {scenes.slice(0, 8).map((scene) => <div key={scene.scene_id} className="rounded-lg border border-white/[0.07] bg-black/20 p-3"><div className="flex items-center justify-between gap-2"><p className="truncate text-xs font-medium text-slate-200">{scene.name}</p><span className={scene.has_glb ? 'text-[10px] text-emerald-300' : 'text-[10px] text-slate-600'}>{scene.has_glb ? 'GLB ready' : 'Manifest only'}</span></div><p className="mt-1 text-[10px] text-slate-600">{scene.object_count} objects · {scene.scene_id}</p></div>)}
+        {!scenes.length && <p className="py-4 text-xs text-slate-600">No saved spatial scenes yet. Run a Forge simulation to create one.</p>}
+      </div>
+    </section>
     <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
       <div className="flex items-center gap-2"><FileBox className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Forge · design validation</h2></div>
       <p className="mt-1 text-xs text-slate-500">Submit a bounded parametric design to the local geometry pipeline. The starter specification builds a simple test body.</p>
