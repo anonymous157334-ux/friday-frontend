@@ -5,7 +5,7 @@ import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Shield, ShieldCheck }
 import { getFridaySecurityReport, refreshFridaySecurityReport, type FridaySecurityReport } from '@/lib/friday-api'
 
 function stateLabel(value: unknown, enabledLabel = 'Enabled') {
-  return value === true ? enabledLabel : value === false ? 'Disabled' : 'Unknown'
+  return value === true || value === 1 ? enabledLabel : value === false || value === 0 ? 'Disabled' : 'Unknown'
 }
 
 function statusTone(value: unknown) {
