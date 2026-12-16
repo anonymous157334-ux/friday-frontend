@@ -128,3 +128,24 @@ export function runFridayDesignSimulation(specification: Record<string, unknown>
     body: JSON.stringify({ specification }),
   })
 }
+
+
+export type FridayWorldCorrelations = {
+  cluster_count: number
+  window_minutes: number
+  interpretation: string
+  clusters: Array<{
+    subject_id: string
+    start: string
+    end: string
+    sources: string[]
+    event_ids: string[]
+    evidence: Array<{ source: string; event_type: string; occurred_at: string; confidence: number; summary: string }>
+  }>
+}
+
+export function getFridayWorldCorrelations(windowMinutes = 15, limit = 100) {
+  const window = Math.min(240, Math.max(1, Math.floor(windowMinutes)))
+  const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)))
+  return request<FridayWorldCorrelations>(`/api/world/correlations?window_minutes=${window}&limit=${safeLimit}`)
+}
