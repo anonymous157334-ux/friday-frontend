@@ -65,11 +65,12 @@ export function SystemIntelligencePanel() {
   }, [refresh])
 
   useEffect(() => () => {
-    streamRef.current?.close()
-    if (cameraState === 'tracking' || cameraState === 'searching') {
+    if (streamRef.current) {
+      streamRef.current.close()
       void fetch('http://127.0.0.1:8765/gesture/stop', { method: 'POST' }).catch(() => undefined)
+      streamRef.current = null
     }
-  }, [cameraState])
+  }, [])
 
   const toggleCamera = async () => {
     setCameraBusy(true)
@@ -139,7 +140,7 @@ export function SystemIntelligencePanel() {
           <div className="flex items-center gap-2"><Camera className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Local vision bridge</h2></div>
           <p className="mt-1 text-xs text-slate-500">Camera capture starts only when you explicitly press Start. No frames are written to the event ledger.</p>
         </div>
-        <button onClick={() => void toggleCamera()} disabled={cameraBusy || (!cameraActive && cameraState === 'unavailable')} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50">
+        <button onClick={() => void toggleCamera()} disabled={cameraBusy} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50">
           {cameraActive ? <CameraOff className="size-3.5" /> : <Camera className="size-3.5" />}
           {cameraBusy ? 'Working…' : cameraActive ? 'Stop camera' : 'Start camera'}
         </button>
@@ -150,8 +151,8 @@ export function SystemIntelligencePanel() {
         {cameraFrame?.events?.length ? <span>Last event · {cameraFrame.events.map((event) => event.gesture).filter(Boolean).join(', ')}</span> : null}
       </div>
       {cameraError && <p role="alert" className="mt-3 text-xs text-rose-300">{cameraError}</p>}
-      {cameraActive && <div className="mt-4 overflow-hidden rounded-lg border border-white/[0.08] bg-black/30">
-        <img src="http://127.0.0.1:8765/gesture/preview" alt="Live local hand-tracking preview" className="mx-auto max-h-64 w-full object-contain" />
+      {cameraActive && <div className="mt-4 rounded-lg border border-white/[0.08] bg-black/20 p-4">
+        <p className="text-xs text-slate-400">Local gesture stream is active. FRIDAY is receiving gesture labels and tracking telemetry; camera frames are not sent to the cloud or stored in the event ledger.</p>
       </div>}
       {!vision.bridge_enabled && <p className="mt-3 text-[10px] text-slate-600">The bridge server must be enabled in the local FRIDAY configuration before this control can connect.</p>}
     </section>
