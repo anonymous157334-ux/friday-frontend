@@ -18,8 +18,8 @@ const SYSTEM_META = [
 ] as const
 
 function statusTone(status = '') {
-  if (status.includes('configured') || status.includes('available') || status.includes('foundation') || status.includes('enabled')) return 'text-emerald-300'
-  if (status.includes('disabled') || status.includes('unavailable')) return 'text-slate-500'
+  if (status.includes('not_configured') || status.includes('disabled') || status === 'unavailable') return 'text-slate-500'
+  if (status.includes('configured') || status.includes('foundation') || status.includes('available') || status.includes('enabled')) return 'text-emerald-300'
   return 'text-slate-400'
 }
 
