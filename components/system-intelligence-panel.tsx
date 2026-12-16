@@ -1,0 +1,172 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Activity, Camera, CameraOff, Cpu, Home, Radar, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
+
+type SystemEntry = { status?: string; [key: string]: unknown }
+type Capabilities = { systems?: Record<string, SystemEntry>; excluded_capabilities?: Record<string, string> }
+type TimelineEvent = { id: string; source: string; event_type: string; occurred_at: string; confidence: number; summary: string; subject_id?: string }
+type CameraFrame = { type?: string; state?: string; fps?: number; events?: Array<{ gesture?: string; hand?: string; conf?: number }> }
+
+const SYSTEM_META = [
+  { key: 'vision', label: 'Vision', detail: 'Local hand tracking and gesture input', icon: Camera },
+  { key: 'forge', label: 'Forge', detail: 'Spatial scenes, CAD inspection and geometry', icon: Wrench },
+  { key: 'home', label: 'Home', detail: 'Home Assistant discovery and approved controls', icon: Home },
+  { key: 'sentinel', label: 'Sentinel', detail: 'Defensive endpoint and network visibility', icon: ShieldCheck },
+  { key: 'health', label: 'Health', detail: 'Consent-controlled event metadata', icon: Activity },
+  { key: 'intelligence', label: 'Intelligence', detail: 'Persistent evidence timelines and correlation', icon: Sparkles },
+] as const
+
+function statusTone(status = '') {
+  if (status.includes('configured') || status.includes('available') || status.includes('foundation') || status.includes('enabled')) return 'text-emerald-300'
+  if (status.includes('disabled') || status.includes('unavailable')) return 'text-slate-500'
+  return 'text-slate-400'
+}
+
+function prettyStatus(value = '') {
+  return value.replaceAll('_', ' ')
+}
+
+export function SystemIntelligencePanel() {
+  const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
+  const [events, setEvents] = useState<TimelineEvent[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [cameraState, setCameraState] = useState('stopped')
+  const [cameraBusy, setCameraBusy] = useState(false)
+  const [cameraFrame, setCameraFrame] = useState<CameraFrame | null>(null)
+  const [cameraError, setCameraError] = useState('')
+  const streamRef = useRef<EventSource | null>(null)
+
+  const refresh = useCallback(async () => {
+    try {
+      const [capabilityResponse, timelineResponse] = await Promise.all([
+        fetch('/api/friday/world/capabilities', { cache: 'no-store' }),
+        fetch('/api/friday/world/timeline?limit=30', { cache: 'no-store' }),
+      ])
+      const capabilityData = await capabilityResponse.json()
+      const timelineData = await timelineResponse.json()
+      if (!capabilityResponse.ok) throw new Error(capabilityData.error ?? 'Unable to read system capabilities.')
+      if (!timelineResponse.ok) throw new Error(timelineData.error ?? 'Unable to read the event timeline.')
+      setCapabilities(capabilityData)
+      setEvents(Array.isArray(timelineData.events) ? timelineData.events : [])
+      setError('')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'FRIDAY is unreachable.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refresh()
+    const timer = window.setInterval(() => void refresh(), 10000)
+    return () => window.clearInterval(timer)
+  }, [refresh])
+
+  useEffect(() => () => {
+    streamRef.current?.close()
+    if (cameraState === 'tracking' || cameraState === 'searching') {
+      void fetch('http://127.0.0.1:8765/gesture/stop', { method: 'POST' }).catch(() => undefined)
+    }
+  }, [cameraState])
+
+  const toggleCamera = async () => {
+    setCameraBusy(true)
+    setCameraError('')
+    try {
+      if (streamRef.current) {
+        streamRef.current.close()
+        streamRef.current = null
+        await fetch('http://127.0.0.1:8765/gesture/stop', { method: 'POST' })
+        setCameraState('stopped')
+        setCameraFrame(null)
+      } else {
+        const response = await fetch('http://127.0.0.1:8765/gesture/start', { method: 'POST' })
+        if (!response.ok) throw new Error('The local vision bridge rejected the start request.')
+        const stream = new EventSource('http://127.0.0.1:8765/gesture/stream')
+        stream.onmessage = (message) => {
+          try {
+            const frame = JSON.parse(message.data) as CameraFrame
+            setCameraFrame(frame)
+            if (frame.type === 'status') setCameraState(frame.state ?? 'starting')
+            else if (frame.type === 'frame') setCameraState(frame.state ?? 'searching')
+          } catch {
+            setCameraError('The vision bridge returned an unreadable event.')
+          }
+        }
+        stream.onerror = () => setCameraError('Vision stream disconnected. Check the local bridge and camera permissions.')
+        streamRef.current = stream
+        setCameraState('starting')
+      }
+    } catch (cause) {
+      setCameraError(cause instanceof Error ? cause.message : 'Unable to control the local camera bridge.')
+      setCameraState('unavailable')
+    } finally {
+      setCameraBusy(false)
+    }
+  }
+
+  const systems = capabilities?.systems ?? {}
+  const vision = systems.vision ?? {}
+  const cameraActive = ['tracking', 'searching', 'starting'].includes(cameraState)
+
+  return <div className="flex flex-col gap-7">
+    <div>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">Physical intelligence</p>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight text-white">Systems</h1>
+      <p className="mt-2 max-w-2xl text-sm text-slate-500">Live readiness, local perception and the shared evidence timeline. Hardware is shown as connected only when FRIDAY can verify it.</p>
+    </div>
+    {error && <div role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] p-3 text-xs text-rose-300">{error}</div>}
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {SYSTEM_META.map((item) => {
+        const data = systems[item.key] ?? {}
+        const Icon = item.icon
+        const status = String(data.status ?? (loading ? 'checking' : 'not reported'))
+        return <section key={item.key} className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="grid size-9 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.035] text-slate-300"><Icon className="size-4" /></div>
+            <span className={`text-[10px] font-medium capitalize ${statusTone(status)}`}>{prettyStatus(status)}</span>
+          </div>
+          <h2 className="mt-4 text-sm font-medium text-slate-100">{item.label}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">{item.detail}</p>
+        </section>
+      })}
+    </div>
+    <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <div className="flex items-center gap-2"><Camera className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Local vision bridge</h2></div>
+          <p className="mt-1 text-xs text-slate-500">Camera capture starts only when you explicitly press Start. No frames are written to the event ledger.</p>
+        </div>
+        <button onClick={() => void toggleCamera()} disabled={cameraBusy || (!cameraActive && cameraState === 'unavailable')} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50">
+          {cameraActive ? <CameraOff className="size-3.5" /> : <Camera className="size-3.5" />}
+          {cameraBusy ? 'Working…' : cameraActive ? 'Stop camera' : 'Start camera'}
+        </button>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-slate-500">
+        <span>Bridge · <strong className="font-medium capitalize text-slate-300">{prettyStatus(cameraState)}</strong></span>
+        {cameraFrame?.fps !== undefined && <span>{cameraFrame.fps} FPS</span>}
+        {cameraFrame?.events?.length ? <span>Last event · {cameraFrame.events.map((event) => event.gesture).filter(Boolean).join(', ')}</span> : null}
+      </div>
+      {cameraError && <p role="alert" className="mt-3 text-xs text-rose-300">{cameraError}</p>}
+      {cameraActive && <div className="mt-4 overflow-hidden rounded-lg border border-white/[0.08] bg-black/30">
+        <img src="http://127.0.0.1:8765/gesture/preview" alt="Live local hand-tracking preview" className="mx-auto max-h-64 w-full object-contain" />
+      </div>}
+      {!vision.bridge_enabled && <p className="mt-3 text-[10px] text-slate-600">The bridge server must be enabled in the local FRIDAY configuration before this control can connect.</p>}
+    </section>
+    <section className="rounded-xl border border-white/[0.08] bg-[#111722]/75 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div><div className="flex items-center gap-2"><Radar className="size-4 text-slate-300" /><h2 className="text-sm font-medium text-white">Evidence timeline</h2></div><p className="mt-1 text-xs text-slate-500">Recent minimised observations from connected systems.</p></div>
+        <button onClick={() => void refresh()} className="rounded-lg border border-white/10 px-3 py-1.5 text-[10px] text-slate-400 hover:bg-white/[0.04]">Refresh</button>
+      </div>
+      <div className="mt-4 divide-y divide-white/[0.06]">
+        {events.length ? events.map((event) => <div key={event.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0"><div className="flex items-center gap-2"><span className="text-[10px] uppercase tracking-wider text-slate-400">{event.source}</span><span className="text-[10px] text-slate-600">{prettyStatus(event.event_type)}</span></div><p className="mt-1 text-xs text-slate-300">{event.summary}</p></div>
+          <time className="shrink-0 text-[10px] text-slate-600">{new Date(event.occurred_at).toLocaleString()}</time>
+        </div>) : <p className="py-6 text-xs text-slate-600">{loading ? 'Loading evidence…' : 'No observations have been recorded yet.'}</p>}
+      </div>
+    </section>
+    <p className="flex items-center gap-2 text-[10px] text-slate-600"><Cpu className="size-3" />Suit integration and multi-robot coordination remain intentionally excluded.</p>
+  </div>
+}
