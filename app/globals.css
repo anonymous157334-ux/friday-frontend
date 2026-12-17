@@ -36,8 +36,19 @@ textarea{width:100%;resize:vertical;border:1px solid rgba(255,255,255,.1);backgr
 .security-state{display:inline-flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--green)}
 .security-state:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .security-state.warn{color:var(--accent)}.security-state.bad{color:var(--red)}
-/* Persistent in-app OSD. Native always-on-top requires the desktop shell. */
-.friday-osd{position:fixed;right:22px;bottom:22px;z-index:40;width:258px;padding:13px 14px;border:1px solid rgba(197,183,157,.22);border-radius:14px;background:rgba(13,16,18,.88);backdrop-filter:blur(22px) saturate(125%);box-shadow:0 18px 60px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.035);color:#e8e9e8}
+/* FRIDAY presence OSD: compact orb by default, original status panel on expansion. */
+.friday-osd{position:fixed;right:22px;bottom:22px;z-index:40;color:#e8e9e8}
+.osd-compact{width:62px;height:62px;padding:0;background:transparent;border:0;box-shadow:none}
+.osd-orb{position:relative;width:62px;height:62px;padding:0;border:1px solid rgba(197,183,157,.34);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,rgba(197,183,157,.19),rgba(16,19,21,.96) 68%);color:var(--accent);box-shadow:0 8px 30px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.1);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.osd-orb:hover{transform:translateY(-2px) scale(1.04);border-color:rgba(221,208,184,.7);box-shadow:0 12px 36px rgba(0,0,0,.48),0 0 24px rgba(197,183,157,.12)}
+.osd-orb-core{position:relative;z-index:2;width:37px;height:37px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(197,183,157,.22);background:radial-gradient(circle,rgba(197,183,157,.18),rgba(197,183,157,.025) 72%);box-shadow:inset 0 0 18px rgba(197,183,157,.08)}
+.osd-orb-halo{position:absolute;inset:5px;border:1px solid rgba(197,183,157,.16);border-radius:50%;animation:osd-breathe 4s ease-in-out infinite}
+.osd-orb-status{position:absolute;right:3px;bottom:5px;z-index:3;width:9px;height:9px;border-radius:50%;background:var(--green);border:2px solid #101315;box-shadow:0 0 10px rgba(168,198,178,.45)}
+.osd-orb.offline .osd-orb-status{background:var(--red);box-shadow:none}
+.osd-orb.listening .osd-orb-status{background:var(--accent);box-shadow:0 0 13px rgba(197,183,157,.8)}
+.osd-orb-expand{position:absolute;top:1px;right:0;width:17px;height:17px;border:1px solid rgba(197,183,157,.24);border-radius:50%;display:grid;place-items:center;background:#171a1b;color:#cfc3ad;opacity:0;transform:scale(.8);transition:.18s ease}
+.osd-orb:hover .osd-orb-expand,.osd-orb:focus-visible .osd-orb-expand{opacity:1;transform:scale(1)}
+.osd-expanded{width:258px;padding:13px 14px;border:1px solid rgba(197,183,157,.22);border-radius:14px;background:rgba(13,16,18,.91);backdrop-filter:blur(22px) saturate(125%);box-shadow:0 18px 60px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.035);animation:osd-enter .18s ease-out}
 .osd-head{display:flex;align-items:center;gap:10px}
 .osd-mark{width:31px;height:31px;border:1px solid rgba(197,183,157,.25);border-radius:9px;display:grid;place-items:center;color:var(--accent);background:rgba(197,183,157,.07)}
 .osd-title{flex:1;min-width:0}.osd-title b{display:block;font-size:10px;letter-spacing:.18em}.osd-title small{display:block;margin-top:3px;font-size:8px;color:#7f898d;letter-spacing:.1em}
@@ -47,11 +58,11 @@ textarea{width:100%;resize:vertical;border:1px solid rgba(255,255,255,.1);backgr
 .osd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:9px;color:#8c9598}
 .osd-row strong{font-weight:500;color:#d6d8d4;text-transform:capitalize}
 .osd-actions{display:flex;align-items:center;justify-content:space-between;margin-top:11px}
-.osd-actions button{border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.035);padding:6px 8px;color:#bfc4c0;font-size:8px}
-.osd-actions button:hover{border-color:rgba(197,183,157,.3)}
 .osd-privacy{font-size:8px;color:#777f82}
-@media(max-width:760px){.security-grid{grid-template-columns:1fr}.friday-osd{right:12px;bottom:12px;width:220px}.osd-row{font-size:8px}}
-
-.osd-collapse{width:21px;height:21px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.035);color:#aeb4b1;font-size:14px;line-height:1}
+.osd-collapse{width:25px;height:25px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.035);color:#aeb4b1;display:grid;place-items:center}
 .osd-collapse:hover{border-color:rgba(197,183,157,.4);color:#fff}
-.osd-collapsed{width:190px;padding:10px 12px}
+@keyframes osd-breathe{0%,100%{transform:scale(.94);opacity:.5}50%{transform:scale(1.04);opacity:1}}
+@keyframes osd-enter{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.osd-orb:focus-visible,.osd-collapse:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media(max-width:760px){.security-grid{grid-template-columns:1fr}.friday-osd{right:12px;bottom:12px}.osd-expanded{width:232px}}
+@media(prefers-reduced-motion:reduce){.osd-orb-halo,.osd-expanded{animation:none}.osd-orb{transition:none}}
