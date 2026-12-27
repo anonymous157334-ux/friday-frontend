@@ -206,3 +206,21 @@ export type FridayVoiceStatus = {
 export function getFridayVoiceStatus() {
   return request<FridayVoiceStatus>('/api/voice/status')
 }
+
+
+export type FridayMathOperation = 'differentiate' | 'integrate' | 'solve' | 'simplify' | 'graph' | 'fit'
+
+export function runFridayMath(operation: FridayMathOperation, payload: Record<string, unknown>) {
+  const paths: Record<FridayMathOperation, string> = {
+    differentiate: '/api/math/differentiate',
+    integrate: '/api/math/integrate',
+    solve: '/api/math/solve',
+    simplify: '/api/math/simplify',
+    graph: '/api/math/graph',
+    fit: '/api/math/fit',
+  }
+  return request<Record<string, unknown>>(paths[operation], {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
