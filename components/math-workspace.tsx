@@ -82,7 +82,7 @@ export function MathWorkspace() {
   const [busy, setBusy] = useState(false)
 
   const run = async () => {
-    if (busy || !expression.trim()) return
+    if (busy || (operation !== 'fit' && !expression.trim())) return
     setBusy(true); setError(''); setResult(null)
     try {
       let payload: Record<string, unknown> = { expression: expression.trim(), variable }
